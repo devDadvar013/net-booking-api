@@ -16,6 +16,9 @@ using Npgsql;
 LoadEnvFile(".env");
 LoadEnvFile(".env.production");
 
+// نکته: در کانتینرهای Render محدودیت inotify (۱۲۸) وجود دارد؛ برای همین در Dockerfile
+// متغیر DOTNET_hostBuilder__reloadConfigOnChange=false ست شده تا FileSystemWatcher
+// پیش‌فرض appsettings.json ساخته نشود (خطای "inotify instances" در دیپلوی).
 var builder = WebApplication.CreateBuilder(args);
 
 // ─────────────────────────────────────────────────────────────
@@ -122,6 +125,7 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 // Health check برای Render و سایر ارکستراتورها
 // (بدون این مسیر، health check پیش‌فرض روی / با 404 پاسخ می‌دهد و instance ناسالم شناخته می‌شود)
+app.MapGet("/", () => Results.Ok(new { status = "ok", service = "Booking.Api", health = "/healthz" }));
 app.MapGet("/healthz", () => Results.Ok(new { status = "ok" }));
 
 app.MapControllers();
