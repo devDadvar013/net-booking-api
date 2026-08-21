@@ -1,0 +1,54 @@
+# Render Blueprint — با این فایل می‌توان کل پروژه را یک‌جا روی Render ساخت:
+#   1. ریپو را به GitHub پوش کنید
+#   2. در dashboard.render.com → New → Blueprint → ریپو را انتخاب کنید
+#   3. Render خودش Web Service + PostgreSQL + Redis را می‌سازد و envها را وصل می‌کند
+#
+# ⚠️ مقدار repo را با آدرس واقعی ریپوی GitHub خودتان عوض کنید.
+# بعد از اولین دیپلوی، یک بار GET https://<your-app>.onrender.com/setup بزنید
+# تا جدول bookings و enum ساخته شود (پیش‌فرض SETUP_ENABLED=true است).
+
+services:
+  - type: web
+    name: booking-api
+    runtime: docker
+    repo: https://github.com/YOUR_ORG/YOUR_REPO   # ← این را عوض کنید
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      # connection string کامل PostgreSQL — از سرویس booking-db می‌گیرد
+      - key: DB_URL
+        fromDatabase:
+          name: booking-db
+          property: connectionString
+      # آدرس rediss:// کامل Redis — از سرویس booking-redis می‌گیرد
+      - key: REDIS_URL
+        fromDatabase:
+          name: booking-redis
+          property: connectionString
+      - key: SETUP_ENABLED
+        value: "true"
+      # ── اختیاری: SMTP برای ایمیل تأیید رزرو (اگر نداشتید حذف کنید) ──
+      # - key: MAIL_HOST
+      #   value: smtp.example.com
+      # - key: MAIL_PORT
+      #   value: "587"
+      # - key: MAIL_USERNAME
+      #   value: your-smtp-user
+      # - key: MAIL_PASSWORD
+      #   sync: false
+      # - key: MAIL_FROM_ADDRESS
+      #   value: no-reply@example.com
+      # - key: MAIL_FROM_NAME
+      #   value: Booking System
+
+databases:
+  - name: booking-db
+    plan: free
+    databaseName: booking_db
+
+  - name: booking-redis
+    type: redis
+    plan: free
