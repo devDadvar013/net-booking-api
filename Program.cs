@@ -9,6 +9,13 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
+// ─────────────────────────────────────────────────────────────
+// ۰) بارگذاری فایل‌های .env و .env.production (اگر وجود داشته باشند).
+//    متغیرهایی که از قبل در محیط هستند (مثل PORT در Render) اولویت دارند.
+// ─────────────────────────────────────────────────────────────
+LoadEnvFile(".env");
+LoadEnvFile(".env.production");
+
 var builder = WebApplication.CreateBuilder(args);
 
 // ─────────────────────────────────────────────────────────────
@@ -120,6 +127,31 @@ app.MapGet("/healthz", () => Results.Ok(new { status = "ok" }));
 app.MapControllers();
 
 app.Run();
+
+/// <summary>
+/// خواندن فایل .env / .env.production و قرار دادن مقادیر در محیط برنامه.
+/// مقادیر موجود در محیط (که Render یا سیستم تزریق کرده) بازنویسی نمی‌شوند.
+/// </summary>
+static void LoadEnvFile(string path)
+{
+    if (!File.Exists(path)) return;
+
+    foreach (var rawLine in File.ReadAllLines(path))
+    {
+        var line = rawLine.Trim();
+        if (line.Length == 0 || line.StartsWith('#')) continue;
+
+        var eq = line.IndexOf('=');
+        if (eq <= 0) continue;
+
+        var key = line[..eq].Trim();
+        var value = line[(eq + 1)..].Trim().Trim('"');
+        if (key.Length == 0) continue;
+
+        if (Environment.GetEnvironmentVariable(key) is not null) continue;
+        Environment.SetEnvironmentVariable(key, value);
+    }
+}
 
 /// <summary>
 /// تبدیل آدرس redis:// یا rediss:// به فرمت اتصال StackExchange.Redis:
